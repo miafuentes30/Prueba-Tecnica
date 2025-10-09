@@ -1,0 +1,153 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sistema de Gestión de Tareas</title>
+    <link rel="stylesheet" href="css/styles.css">
+</head>
+<body>
+    
+    <div id="login-panel" class="hidden">
+        <div class="login-card">
+            <h1>Iniciar Sesión</h1>
+            <p>Selecciona tu usuario para continuar</p>
+            <div id="usuarios-login"></div>
+        </div>
+    </div>
+
+
+    <div id="main-panel" class="hidden">
+        <div class="container">
+            
+            <!-- Header -->
+            <div class="header-card">
+                <div class="header-top">
+                    <div class="header-info">
+                        <h1>Gestión de Tareas</h1>
+                        <p>
+                            Bienvenido, <span class="user-name" id="nombre-usuario"></span>
+                            <span id="badge-admin" class="badge-admin-header hidden">Administrador</span>
+                        </p>
+                    </div>
+                    <div class="header-actions">
+                      <button id="btn-restaurar-demo" class="btn-secondary">Restaurar datos</button>
+                      <button id="btn-cerrar-sesion" class="btn-secondary">Cerrar Sesión</button>
+                    </div>
+                </div>
+
+                <!-- Estacs -->
+                <div class="stats-grid">
+                    <div class="stat-card pendientes">
+                        <div class="stat-content">
+                            <p>Pendientes</p>
+                            <div class="stat-number" id="stat-pendientes">0</div>
+                        </div>
+                        <svg class="icon-stat" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <circle cx="12" cy="12" r="10" stroke-width="2"/>
+                        </svg>
+                    </div>
+                    <div class="stat-card completadas">
+                        <div class="stat-content">
+                            <p>Completadas</p>
+                            <div class="stat-number" id="stat-completadas">0</div>
+                        </div>
+                        <svg class="icon-stat" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                    <div class="stat-card vencidas">
+                        <div class="stat-content">
+                            <p>Vencidas</p>
+                            <div class="stat-number" id="stat-vencidas">0</div>
+                        </div>
+                        <svg class="icon-stat" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 8v4m0 4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"/>
+                        </svg>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Filtros -->
+            <div class="filters-card">
+                <div class="filters-content">
+                    <svg class="icon" width="20" height="20" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M3 4a1 1 0 011-1h16a1 1 0 011 1v2.586a1 1 0 01-.293.707l-6.414 6.414a1 1 0 00-.293.707V17l-4 4v-6.586a1 1 0 00-.293-.707L3.293 7.293A1 1 0 013 6.586V4z"/>
+                    </svg>
+                    <label for="filtro-usuario">Filtrar por usuario:</label>
+                    <select id="filtro-usuario">
+                        <option value="todos">Mis tareas</option>
+                    </select>
+                    <button id="btn-nuevo-usuario" class="btn-primary hidden">+ Nuevo Usuario</button>
+                </div>
+
+                <!-- Formulario -->
+                <div id="form-nuevo-usuario" class="form-usuario hidden">
+                    <h3>Crear Nuevo Usuario</h3>
+                    <div class="form-row">
+                        <div class="form-group">
+                            <label for="nuevo-usuario-nombre">Nombre de usuario</label>
+                            <input 
+                                type="text" 
+                                id="nuevo-usuario-nombre" 
+                                placeholder="Ej: anggelie_velasquez"
+                                required
+                            >
+                        </div>
+                        <div class="checkbox-group">
+                            <input 
+                                type="checkbox" 
+                                id="nuevo-usuario-admin"
+                            >
+                            <label for="nuevo-usuario-admin">Es administrador</label>
+                        </div>
+                        <button id="btn-guardar-usuario" class="btn-success">Crear</button>
+                        <button id="btn-cancelar-usuario" class="btn-secondary">Cancelar</button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Nueva Tarea -->
+            <div class="filters-card">
+              <h3 style="color:#2d3748; margin-bottom:12px;">Nueva tarea</h3>
+              <div class="form-row">
+                <div class="form-group">
+                  <label for="tarea-titulo">Título</label>
+                  <input type="text" id="tarea-titulo" placeholder="Ej: Revisar PR de frontend" />
+                </div>
+                <div class="form-group">
+                  <label for="tarea-vencimiento">Fecha de vencimiento</label>
+                  <input type="date" id="tarea-vencimiento" />
+                </div>
+                <div class="form-group">
+                  <label for="tarea-usuario">Asignar a</label>
+                  <select id="tarea-usuario"></select>
+                </div>
+                <button id="btn-crear-tarea" class="btn-success">Agregar</button>
+              </div>
+              <div class="form-row">
+                <div class="form-group" style="flex:1 1 100%;">
+                  <label for="tarea-descripcion">Descripción</label>
+                  <textarea id="tarea-descripcion" rows="3" placeholder="Detalles de la tarea" style="width:100%;padding:10px 12px;border:2px solid #e2e8f0;border-radius:8px;font-size:.95rem;"></textarea>
+                </div>
+              </div>
+              <p class="hint" style="color:#718096;margin-top:8px;">La fecha de vencimiento no puede ser anterior a hoy. Si no eres admin, solo podrás asignarte tareas a ti mismo/a.</p>
+            </div>
+
+            <div class="tareas-card">
+                <div class="tareas-header">
+                    <h2>Tareas</h2>
+                </div>
+                <div id="tareas-container">
+                </div>
+            </div>
+
+        </div>
+    </div>
+
+    <!-- Scripts -->
+    <script src="js/data.js"></script>
+    <script src="js/auth.js"></script>
+    <script src="js/app.js"></script>
+</body>
+</html>
