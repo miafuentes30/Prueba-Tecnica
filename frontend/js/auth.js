@@ -1,20 +1,7 @@
-/**
- * Autenticación simulada (frontend)
- *
- * Descripción: Gestiona la sesión local (usuario seleccionado), el flujo de login y muestra/oculta pantallas.
- *
- * Autoría: generado con ayuda de ChatGPT (documentación)
- * Fecha: 2025-10-10 21:22
- * 
- * Notas:
- *  - ALWAYS_SHOW_LOGIN fuerza panel de inicio de sesión.
- *  - Exhibe insignia 'Admin' y persiste en localStorage el usuario elegido.
- */
 let usuarioActual = null;
 const ALWAYS_SHOW_LOGIN = true;
 
 
-// Decide si mostrar login o la app principal; controla sesión local
 async function inicializarAuth() {
   const usuarioGuardado = localStorage.getItem('usuarioActual');
 
@@ -51,7 +38,6 @@ function mostrarPanelPrincipal() {
   actualizarInfoUsuario();
 }
 
-// Carga usuarios del backend y los muestra como botones de inicio de sesión
 async function renderizarUsuariosLogin() {
   const container = document.getElementById('usuarios-login');
   container.innerHTML = '<p style="text-align:center; color:var(--muted);">Cargando usuarios...</p>';
@@ -88,19 +74,17 @@ async function renderizarUsuariosLogin() {
   }
 }
 
-async // Persiste el usuario elegido y arranca la aplicación
-function iniciarSesion(usuario) {
+async function iniciarSesion(usuario) {
   usuarioActual = usuario;
   localStorage.setItem('usuarioActual', JSON.stringify(usuario));
   mostrarPanelPrincipal();
   await inicializarApp();
 }
 
-// Limpia la sesión y recarga la página
 function cerrarSesion() {
   usuarioActual = null;
   localStorage.removeItem('usuarioActual');
-  location.reload(); // Recargar para limpiar estado
+  location.reload();
 }
 
 function actualizarInfoUsuario() {

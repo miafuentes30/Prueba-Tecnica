@@ -40,10 +40,10 @@ function mostrarMensajeBienvenida() {
   if (!usuario) return;
   
   const mensajes = [
-    '¡Bienvenido de vuelta! 🎉',
-    '¡Hola! Listo para ver tus tareas :3 ✨',
+    '¡Bienvenido de vuelta! ✨',
+    '¡Hola! Listo para ser productivo :3 ✨',
     '¡Excelente día para completar tareas! ✨',
-    '¡Vamos a ser productivos hoy jajaj! 😆'
+    '¡Vamos a ser productivos hoy! ✨'
   ];
   
   const mensaje = mensajes[Math.floor(Math.random() * mensajes.length)];
@@ -140,7 +140,7 @@ function configurarEventListeners() {
   });
 }
 
-// Función para toggle de filtro de estado
+// Nueva función para toggle de filtro de estado
 async function toggleFiltroEstado(estado) {
   // Quitar clase active de todas las cards
   document.querySelectorAll('.stat-card').forEach(card => {
@@ -292,7 +292,7 @@ async function renderizarTareas() {
     } else if (filtroEstadoActual === 'completada') {
       mensaje = 'No hay tareas completadas';
     } else if (filtroEstadoActual === 'vencida') {
-      mensaje = '¡Genial! No hay tareas vencidas :D';
+      mensaje = '¡Genial! No hay tareas vencidas';
     }
     
     container.innerHTML = `<div class="empty-state">
@@ -362,7 +362,7 @@ function crearElementoTarea(tarea) {
     </div>
   `;
 
-  // Botón eliminar (solo admin o user)
+  // Botón eliminar (solo admin o dueño)
   const puedeBorrar = esAdministrador() || (obtenerUsuarioActual()?.id === tarea.usuario_id);
   if (puedeBorrar) {
     const btnDelete = document.createElement('button');
@@ -385,7 +385,7 @@ async function eliminarTareaHandler(id) {
   if (!confirm('¿Eliminar esta tarea? Esta acción no se puede deshacer.')) return;
 
   try {
-    // Encontrar el elemento DOM 
+    // Encontrar el elemento DOM y agregar animación de salida
     const tareaElements = document.querySelectorAll('.tarea-item');
     let tareaElement = null;
     
@@ -428,6 +428,7 @@ async function toggleEstadoTareaHandler(tareaId) {
     if (success) {
       tarea.estado = nuevoEstado;
       
+      // Efecto de celebración si se completó
       if (nuevoEstado === 'completada') {
         crearEfectoCelebracion();
       }
@@ -443,7 +444,7 @@ async function toggleEstadoTareaHandler(tareaId) {
 
 // Función para crear efecto de celebración
 function crearEfectoCelebracion() {
-  const emojis = ['🎉', '✨', '🌟', '⭐', '💫', '🎊'];
+  const emojis = ['✨', '✨', '🌟', '⭐', '💫', '🎊'];
   const container = document.getElementById('tareas-container');
   
   for (let i = 0; i < 15; i++) {
@@ -495,6 +496,7 @@ async function crearNuevoUsuario() {
   }
 }
 
+// app.js
 async function crearNuevaTarea() {
   const titulo = document.getElementById('tarea-titulo').value.trim();
   const descripcion = document.getElementById('tarea-descripcion').value.trim();
@@ -506,7 +508,7 @@ async function crearNuevaTarea() {
   if (!titulo) return alert('Ingresa un título');
   if (!fechaVenc) return alert('Selecciona una fecha de vencimiento');
 
-  // Normaliza la fecha a YYYY-MM-DD 
+  // Normaliza la fecha a YYYY-MM-DD por si viene como dd/mm/yyyy
   const fechaISO = fechaVenc.includes('/')
     ? fechaVenc.replace(/(\d{2})\/(\d{2})\/(\d{4})/, '$3-$2-$1')
     : fechaVenc;
@@ -526,6 +528,7 @@ async function crearNuevaTarea() {
   try {
     const nuevaTarea = await guardarTarea(titulo, descripcion, fechaISO, usuarioDestino);
     await cargarDatos();
+    // ... (limpieza UI igual que ya tienes)
     await actualizarEstadisticas();
     await renderizarTareas();
     alert('Tarea creada exitosamente');

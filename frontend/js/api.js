@@ -84,7 +84,7 @@ async function obtenerTareasAPI(esAdmin, usuarioId) {
           descripcion = stringProps.length > 0 ? stringProps[0] : '';
         }
         
-        // Si después de todo sigue siendo [object Object], lo dejamos vacío
+        // Si después de todo sigue siendo [object Object]
         if (descripcion.toString().includes('[object Object]')) {
           descripcion = '';
         }
@@ -167,8 +167,6 @@ async function actualizarEstadoTareaAPI(tareaId, nuevoEstado) {
 }
 
 // ===== ESTADÍSTICAS =====
-
-// CORREGIR en api.js - función obtenerEstadisticasAPI
 async function obtenerEstadisticasAPI(esAdmin, usuarioId) {
   try {
     const params = new URLSearchParams({
