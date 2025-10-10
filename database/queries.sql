@@ -47,15 +47,6 @@ WHERE u.nombre_usuario = 'Mia Fuentes'
 ORDER BY t.fecha_vencimiento ASC;
 
 
--- Versión por ID
-SELECT 
-  t.id, t.titulo, t.descripcion, t.estado,
-  t.fecha_creacion, t.fecha_vencimiento
-FROM tareas t
-WHERE t.usuario_id = :usuario_id
-ORDER BY t.fecha_vencimiento ASC;
-
-
 -- Q5
 -- Mostrar todas las tareas (solo el admin puede ver)
 SELECT 
