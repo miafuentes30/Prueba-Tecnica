@@ -1,0 +1,26 @@
+# Dependencias
+node_modules/
+
+# Entorno y secretos
+.env
+.env.*.local
+
+# Logs y caches
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+*.log
+coverage/
+.tmp/
+.temp/
+.cache/
+
+# Sistema/Editor
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/
+
+# Build output (si luego agregas)
+dist/
