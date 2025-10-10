@@ -1,10 +1,10 @@
-/* Fuentes externas para un fondo bonito :3*/
+/* ===== Fuentes ===== */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap');
 
-/* Movimiento  */
+/* ===== Preferencias de movimiento ===== */
 @media (prefers-reduced-motion: no-preference) { :root { --motion: 1; } }
 
-/*  Paleta & tokens  */
+/* ===== Paleta & tokens ===== */
 :root{
   --bg0:#0b0f1a; 
   --bg1:#14183a; 
@@ -19,7 +19,7 @@
   --warning:#f59e0b;
 }
 
-/*  Reset / base  */
+/* ===== Reset / base ===== */
 *{ box-sizing:border-box; margin:0; padding:0 }
 html,body{ height:100%; font-size: 16px }
 body{
@@ -64,7 +64,7 @@ body::before{
 .container{ max-width:1100px; margin:0 auto; width: 100% }
 .icon{ width:18px; height:18px; flex-shrink: 0 }
 
-/* Glass efeccto */
+/* ===== Glass effect ===== */
 .glass,
 .header-card,.filters-card,.tareas-card,.login-card,.stat-card{
   background: linear-gradient(180deg, rgba(255,255,255,.07), rgba(255,255,255,.03));
@@ -74,7 +74,9 @@ body::before{
   backdrop-filter:saturate(150%) blur(20px);
 }
 
-/* Login */
+/* =========================================================
+   LOGIN (mantenemos el diseño original)
+   ========================================================= */
 #login-panel{ 
   min-height:calc(100vh - 40px); 
   display:flex; 
@@ -103,6 +105,7 @@ body::before{
   margin:0 0 8px; 
   letter-spacing:-.01em;
   text-shadow:0 1px 10px rgba(167,139,250,.28);
+  text-align: center;
 }
 
 .login-card p{ 
@@ -110,6 +113,7 @@ body::before{
   font-weight:500; 
   margin:0 0 22px;
   font-size: 0.95rem;
+  text-align: center;
 }
 
 #usuarios-login{ 
@@ -154,65 +158,75 @@ body::before{
 .badge-admin{
   height:28px; 
   line-height:28px; 
-  padding:0 10px; 
+  padding:0 12px; 
   border-radius:8px;
-  background:rgba(254,240,138,.95); 
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
   color:#78350f; 
-  border:1px solid rgba(250,204,21,.7);
+  border:1px solid rgba(251,191,36,.6);
   font-weight:800; 
   font-size:.78rem;
+  box-shadow: 0 2px 8px rgba(251,191,36,.4);
 }
 
-/* Pantalla principal */
+/* =========================================================
+   HEADER - PANTALLA PRINCIPAL
+   ========================================================= */
 .header-card{ 
-  padding:24px; 
-  margin-bottom:16px;
-  border-radius:16px;
+  padding:32px; 
+  margin-bottom:24px;
+  border-radius:20px;
+  background: linear-gradient(135deg, rgba(139,92,246,.14), rgba(124,58,237,.09));
 }
 
 .header-top{ 
   display:flex; 
   justify-content:space-between; 
-  align-items:flex-start; 
-  gap:16px; 
-  margin-bottom: 24px;
+  align-items:center; 
+  gap:20px; 
+  margin-bottom: 32px;
   flex-wrap: wrap;
 }
 
 .header-info h1{
   font-family:Sora, Inter, ui-sans-serif, system-ui;
-  font-size:1.65rem; 
-  font-weight:700; 
-  margin:0 0 6px; 
+  font-size:2.1rem; 
+  font-weight:800; 
+  margin:0 0 12px; 
   letter-spacing:-.02em;
-  line-height: 1.2;
+  line-height: 1.1;
+  background: linear-gradient(135deg, #fff, #e9d5ff);
+  -webkit-background-clip: text;
+  -webkit-text-fill-color: transparent;
+  background-clip: text;
 }
 
 .header-info p{ 
   color:var(--muted); 
   margin:0; 
-  font-size: 0.9rem; 
-  line-height: 1.5;
+  font-size: 1rem; 
+  line-height: 1.6;
 }
 
 .user-name{ 
   color:#fff; 
   font-weight:700;
+  font-size: 1.05rem;
 }
 
 .badge-admin-header{
   display:inline-block; 
-  margin-left:6px; 
-  padding:3px 9px; 
-  border-radius:6px; 
-  font-size:.72rem; 
+  margin-left:8px; 
+  padding:4px 12px; 
+  border-radius:8px; 
+  font-size:.75rem; 
   font-weight:700; 
   vertical-align: middle;
-  background:rgba(252,211,77,.16); 
-  color:#fde68a; 
-  border:1px solid rgba(252,211,77,.25);
+  background: linear-gradient(135deg, #fbbf24, #f59e0b);
+  color:#78350f; 
+  border:1px solid rgba(251,191,36,.4);
   text-transform: uppercase;
-  letter-spacing: .3px;
+  letter-spacing: .4px;
+  box-shadow: 0 2px 8px rgba(251,191,36,.3);
 }
 
 .header-actions{ 
@@ -221,7 +235,7 @@ body::before{
   flex-wrap: wrap;
 }
 
-/* Botones */
+/* ===== BOTONES MEJORADOS ===== */
 .btn-secondary,
 .btn-primary,
 .btn-success{
@@ -276,7 +290,9 @@ body::before{
   box-shadow:0 4px 16px rgba(34,197,94,.4);
 }
 
-/*  Estadisticas */
+/* =========================================================
+   ESTADÍSTICAS
+   ========================================================= */
 .stats-grid{ 
   display:grid; 
   grid-template-columns:repeat(auto-fit, minmax(180px,1fr)); 
@@ -322,7 +338,9 @@ body::before{
   flex-shrink: 0;
 }
 
-/* Filtros & Formularios */
+/* =========================================================
+   FILTROS + FORMULARIOS
+   ========================================================= */
 .filters-card{ 
   padding:20px; 
   margin-bottom:16px;
@@ -441,7 +459,9 @@ textarea{
   width: 100%;
 }
 
-/* Lista de tareas */
+/* =========================================================
+   LISTA DE TAREAS
+   ========================================================= */
 .tareas-card{ 
   border-radius:12px; 
   overflow:hidden;
@@ -467,7 +487,7 @@ textarea{
   overflow-x: hidden;
 }
 
-/* Item de una tarea */
+/* ===== ITEM DE TAREA MEJORADO ===== */
 .tarea-item{
   display:flex; 
   gap:14px; 
@@ -524,26 +544,27 @@ textarea{
 }
 
 .tarea-titulo{ 
-  margin:0 0 6px; 
-  font-weight:700; 
-  font-size: 0.95rem; 
+  margin:0 0 8px; 
+  font-weight:800; 
+  font-size: 1rem; 
   letter-spacing:-.01em; 
   line-height:1.4; 
   word-wrap: break-word; 
   overflow-wrap: break-word;
+  color: #fff;
 }
 
 .tachado{ 
   text-decoration:line-through; 
   color:var(--muted); 
-  opacity: 0.7;
+  opacity: 0.6;
 }
 
 .tarea-descripcion{ 
-  margin:0 0 10px; 
+  margin:0 0 14px; 
   color:var(--muted); 
-  font-size: 0.85rem;
-  line-height:1.5; 
+  font-size: 0.88rem;
+  line-height:1.6; 
   word-wrap: break-word; 
   overflow-wrap: break-word;
   display: -webkit-box; 
@@ -556,47 +577,53 @@ textarea{
 .tarea-meta{ 
   display:flex; 
   flex-wrap: wrap; 
-  gap:14px; 
+  gap:16px; 
   align-items: center;
 }
 
 .meta-item{ 
   display:flex; 
   align-items:center; 
-  gap:5px; 
+  gap:6px; 
   color:var(--muted); 
-  font-size:.82rem;
+  font-size:.85rem;
+  background: rgba(139,92,246,.08);
+  padding: 6px 12px;
+  border-radius: 8px;
+  font-weight: 600;
 }
 
 .meta-item .icon{ 
-  opacity: 0.6;
+  opacity: 0.7;
 }
 
 .texto-rojo{ 
-  color:#fb7185 !important; 
-  font-weight:700;
+  color:#fca5a5 !important; 
+  font-weight:800;
+  background: rgba(239,68,68,.15);
 }
 
 /* Badges de estado */
 .badge{
-  padding:4px 10px; 
-  border-radius:6px; 
+  padding:6px 14px; 
+  border-radius:8px; 
   border:1px solid transparent;
-  font-size:.7rem; 
-  font-weight:700; 
-  letter-spacing:.5px; 
+  font-size:.72rem; 
+  font-weight:800; 
+  letter-spacing:.6px; 
   color:#fff; 
   text-transform: uppercase;
+  box-shadow: 0 2px 8px rgba(0,0,0,.2);
 }
 
 .badge-pendiente{ 
   background:linear-gradient(135deg, var(--warning), #f97316);
-  border-color: rgba(245,158,11,.25);
+  border-color: rgba(245,158,11,.3);
 }
 
 .badge-completada{ 
   background:linear-gradient(135deg, #10b981, var(--success));
-  border-color: rgba(16,185,129,.25);
+  border-color: rgba(16,185,129,.3);
 }
 
 /* Empty state */
@@ -607,7 +634,28 @@ textarea{
   font-size: 0.9rem;
 }
 
-/* RESPONSIVE */
+.btn-icon.btn-delete{
+  margin-left: 8px;
+  padding: 6px;
+  border: none;
+  background: transparent;
+  cursor: pointer;
+  opacity: .8;
+  transition: transform .15s ease, opacity .15s ease;
+}
+.btn-icon.btn-delete:hover{
+  opacity: 1;
+  transform: scale(1.05);
+}
+.btn-icon.btn-delete .icon{
+  width: 18px;
+  height: 18px;
+}
+
+
+/* =========================================================
+   RESPONSIVE
+   ========================================================= */
 @media (max-width:768px){
   body{ padding:14px 10px }
   

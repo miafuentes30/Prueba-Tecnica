@@ -19,7 +19,6 @@ describe("Tasks API", () => {
       const t = res.body[0];
       expect(t).toHaveProperty("ID");
       expect(t).toHaveProperty("TITULO");
-      // DESCRIPCION ahora debe ser string por fetchAsString
       if (t.DESCRIPCION != null) {
         expect(typeof t.DESCRIPCION === "string").toBe(true);
       }
@@ -27,7 +26,6 @@ describe("Tasks API", () => {
   });
 
   test("POST /api/tasks crea, PATCH cambia estado, y se limpia", async () => {
-    // crea como admin asignando a usuario 1 (ajusta si corresponde)
     const due = new Date();
     due.setDate(due.getDate() + 2);
     const iso = due.toISOString().slice(0,10);
@@ -49,7 +47,7 @@ describe("Tasks API", () => {
       .send({ estado: "completada" });
     expect(patch.status).toBe(200);
 
-    // cleanup
+    // clean
     const conn = await pool.getConnection();
     await conn.execute(`DELETE FROM tareas WHERE id = :id`, { id: newId }, { autoCommit: true });
     await conn.close();

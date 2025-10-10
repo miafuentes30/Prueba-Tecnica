@@ -64,3 +64,4 @@ SELECT id, nombre_usuario, rol,
        CASE WHEN rol = 'administrador' THEN 1 ELSE 0 END AS es_administrador
 FROM usuarios
 WHERE nombre_usuario = 'Javier Rodas Rojas';
+

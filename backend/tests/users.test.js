@@ -1,4 +1,3 @@
-// tests/users.test.js
 import request from "supertest";
 import { jest } from "@jest/globals";
 import { app, initDB /*, pool*/ } from "../server.js";
@@ -25,7 +24,6 @@ describe("Users API", () => {
   test("POST /api/users crea usuario y evita duplicados", async () => {
     const nombre = "Usuario Test " + Math.floor(Math.random() * 1e6);
 
-    // Silencia el error de restricción única para mantener limpia la salida
     const origErr = console.error;
     console.error = () => {};
 
@@ -38,7 +36,7 @@ describe("Users API", () => {
 
     console.error = origErr;
 
-    // cleanup
+    // clean
     const { pool } = await import("../server.js");
     const conn = await pool.getConnection();
     await conn.execute(`DELETE FROM usuarios WHERE id = :id`, { id: newId }, { autoCommit: true });

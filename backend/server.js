@@ -1,14 +1,19 @@
-// server.js
+// server.js (ESM)
 import express from "express";
 import cors from "cors";
 import dotenv from "dotenv";
 import oracledb from "oracledb";
 import fs from "node:fs";
 import path from "node:path";
+import { fileURLToPath } from "node:url";
 
 dotenv.config();
 
-// --- config base ---
+// __dirname para ESM
+const __filename = fileURLToPath(import.meta.url);
+const __dirname  = path.dirname(__filename);
+
+// -------- Config --------
 const {
   PORT = 3000,
   ORACLE_USER,
@@ -16,217 +21,431 @@ const {
   ORACLE_CONNECT_STRING,
 } = process.env;
 
-// Hace que los CLOB se devuelvan como strings (no como objetos LOB)
-oracledb.fetchAsString = [oracledb.CLOB];
+oracledb.outFormat = oracledb.OUT_FORMAT_OBJECT;
+oracledb.fetchAsString = [ oracledb.CLOB ];
 
-// Inicializa el cliente Oracle (evita DPI-1047)
-const libDir = process.env.ORACLE_CLIENT_LIB_DIR; // p.ej. C:\Oracle\dbhomeXE\bin
-if (libDir) {
-  oracledb.initOracleClient({ libDir });
-} else {
-  oracledb.initOracleClient?.(); // usará PATH si ya lo agregaste
-}
-
+// -------- App --------
 const app = express();
 app.use(cors());
 app.use(express.json());
 
-// === util: leer SQL de /sql ===
-const readSQL = (file) => fs.readFileSync(path.join("sql", file), "utf8");
-
-// === conexión (pool) ===
-let pool;
-async function initDB() {
-  pool = await oracledb.createPool({
-    user: ORACLE_USER,
-    password: ORACLE_PASSWORD,
-    connectString: ORACLE_CONNECT_STRING,
-    poolMin: 1,
-    poolMax: 5,
-    poolIncrement: 1,
-  });
-  console.log("Oracle pool OK");
+// -------- Utils --------
+function readSQL(filename) {
+  const full = path.join(__dirname, "sql", filename);
+  if (!fs.existsSync(full)) throw new Error(`[SQL] No se encontró: ${full}`);
+  const text = fs.readFileSync(full, "utf8");
+  return text.replace(/^\uFEFF/, ""); // <— quita BOM si viene
 }
 
-process.on("SIGINT", async () => {
-  try { await pool?.close(10); } finally { process.exit(0); }
+function splitStatements(sqlText) {
+  // Primero elimina comentarios de una línea (-- ...)
+  const withoutLineComments = sqlText.replace(/--.*$/gm, "");
+  
+  // Luego divide por punto y coma y limpia
+  return withoutLineComments
+    .split(";")
+    .map(s => s.trim())
+    .filter(s => s.length > 0);
+}
+
+function sqlStmt(filename, index) {
+  const stmts = splitStatements(readSQL(filename));
+  const sql = stmts[index];
+  if (typeof sql !== "string" || sql.trim().length === 0) {
+    throw new Error(`[SQL] Statement #${index} vacío o inválido en ${filename}`);
+  }
+  return sql;
+}
+
+// Función para limpiar resultados de Oracle DB
+function cleanOracleResult(result) {
+  if (!result) return result;
+  
+  if (Array.isArray(result.rows)) {
+    return result.rows.map(row => {
+      const cleanRow = {};
+      for (const [key, value] of Object.entries(row)) {
+        // Convertir objetos de fecha a string ISO
+        if (value instanceof Date) {
+          cleanRow[key] = value.toISOString();
+        } 
+        // Convertir Buffer a string si es necesario
+        else if (value && typeof value === 'object' && value.type === 'Buffer') {
+          cleanRow[key] = value.toString();
+        }
+        // Mantener otros valores primitivos
+        else if (value === null || typeof value !== 'object') {
+          cleanRow[key] = value;
+        }
+        // Para objetos complejos, convertirlos a string o null
+        else {
+          // Si ya es un objeto pero no fecha/buffer, intenta JSON
+          try {
+            const json = JSON.stringify(value);
+            cleanRow[key] = json === '{}' ? null : json; // evita "[object Object]"
+          } catch {
+            cleanRow[key] = value?.toString?.() ?? null;
+          }
+        }
+      }
+      return cleanRow;
+    });
+  }
+  
+  return result;
+}
+
+// -------- Pool --------
+let pool;
+async function initDB() {
+  if (!pool) {
+    pool = await oracledb.createPool({
+      user: ORACLE_USER,
+      password: ORACLE_PASSWORD,
+      connectString: ORACLE_CONNECT_STRING,
+      poolMin: 1,
+      poolMax: 5,
+      poolIncrement: 1,
+      queueTimeout: 60000,
+    });
+    console.log("[DB] Pool iniciado");
+  }
+  return pool;
+}
+
+// -------- Rutas --------
+app.get("/api/health", (_req, res) => {
+  res.json({ ok: true, service: "tareas-api" });
 });
 
-// === helpers ===
-// Convierte 'YYYY-MM-DD' -> Date (medianoche local)
-const dateFromISOyyyyMMdd = (s) => (s ? new Date(`${s}T00:00:00`) : null);
-
-// ========== Endpoints ==========
-
-// GET /api/users
+// ==== USUARIOS ====
+// users.sql:
+// 0: SELECT lista
+// 1: INSERT usuario
 app.get("/api/users", async (_req, res) => {
+  let conn;
   try {
-    const sql = readSQL("users.sql").split(";")[0]; // primer SELECT
-    const conn = await pool.getConnection();
-    const result = await conn.execute(sql, {}, { outFormat: oracledb.OUT_FORMAT_OBJECT });
-    await conn.close();
-    res.json(result.rows);
+    const SELECT_USERS = sqlStmt("users.sql", 0);
+    conn = await pool.getConnection();
+    const r = await conn.execute(SELECT_USERS);
+    const cleanedResults = cleanOracleResult(r);
+    res.json(cleanedResults);
   } catch (err) {
-    console.error(err);
+    console.error("GET /api/users error:", err);
     res.status(500).json({ error: "users_list_error" });
+  } finally {
+    if (conn) try { await conn.close(); } catch {}
   }
 });
 
-// POST /api/users  { nombre, admin: boolean }
 app.post("/api/users", async (req, res) => {
+  let conn;
   try {
-    const { nombre, admin } = req.body;
+    const { nombre, admin } = req.body || {};
     if (!nombre || typeof nombre !== "string") {
       return res.status(400).json({ error: "nombre_required" });
     }
     const rol = admin ? "administrador" : "usuario";
-    const parts = readSQL("users.sql").split(";"); // 0: SELECT, 1: INSERT
-    const sql = parts[1];
+    const INSERT_USER = sqlStmt("users.sql", 1);
 
-    const conn = await pool.getConnection();
-    const binds = {
-      nombre,
+    conn = await pool.getConnection();
+    const id_out = { type: oracledb.NUMBER, dir: oracledb.BIND_OUT };
+    await conn.execute(
+      INSERT_USER,
+      { nombre, rol, id_out },
+      { autoCommit: true }
+    );
+
+    res.status(201).json({
+      id: id_out.val,
+      nombre_usuario: nombre,
       rol,
-      id_out: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
-    };
-    const r = await conn.execute(sql, binds, { autoCommit: true });
-    await conn.close();
-
-    res.status(201).json({ id: r.outBinds.id_out[0], nombre_usuario: nombre, rol });
+      fecha_creacion: new Date().toISOString().slice(0,10),
+    });
   } catch (err) {
-    console.error(err);
-    if (String(err).includes("ORA-00001")) { // unique constraint
-      return res.status(409).json({ error: "usuario_duplicado" });
-    }
+    console.error("POST /api/users error:", err);
     res.status(500).json({ error: "users_create_error" });
+  } finally {
+    if (conn) try { await conn.close(); } catch {}
   }
 });
 
-// GET /api/tasks?userId=2&admin=Y
+// ==== TAREAS ====
+// tasks.sql:
+// 0: SELECT lista
+// 1: INSERT
+// 2: UPDATE
+// 3: DELETE
+// 4: STATS por estado
+// 5: STATS vencidas
 app.get("/api/tasks", async (req, res) => {
+  let conn;
   try {
     const es_admin = (req.query.admin || "N").toUpperCase() === "Y" ? "Y" : "N";
     const usuario_id = Number(req.query.userId || 0);
 
-    const sql = readSQL("tasks.sql").split(";")[0]; // SELECT con filtro admin/usuario
-    const conn = await pool.getConnection();
-    const result = await conn.execute(
-      sql,
-      { es_admin, usuario_id },
-      { outFormat: oracledb.OUT_FORMAT_OBJECT }
-    );
-    await conn.close();
-    res.json(result.rows);
+    const SELECT_TASKS = sqlStmt("tasks.sql", 0);
+    console.log("[DBG] SELECT_TASKS =", SELECT_TASKS.slice(0, 80));
+
+    conn = await pool.getConnection();
+    const r = await conn.execute(SELECT_TASKS, { es_admin, usuario_id });
+    const cleanedResults = cleanOracleResult(r);
+    res.json(cleanedResults);
   } catch (err) {
-    console.error(err);
+    console.error("GET /api/tasks error:", err);
     res.status(500).json({ error: "tasks_list_error" });
+  } finally {
+    if (conn) try { await conn.close(); } catch {}
   }
 });
 
-// POST /api/tasks
-// body: { titulo, descripcion, fecha_vencimiento:'YYYY-MM-DD', usuario_id, admin:boolean, userId:number }
 app.post("/api/tasks", async (req, res) => {
+  let conn;
   try {
-    const { titulo, descripcion = "", fecha_vencimiento, usuario_id, admin, userId } = req.body;
-    if (!titulo) return res.status(400).json({ error: "titulo_required" });
-    if (!fecha_vencimiento) return res.status(400).json({ error: "fecha_vencimiento_required" });
-
-    const due = dateFromISOyyyyMMdd(fecha_vencimiento);
-    if (isNaN(due)) return res.status(400).json({ error: "fecha_vencimiento_invalid" });
-
-    // Si no es admin, solo puede asignarse a sí mismo
-    const finalUserId = (admin ? Number(usuario_id) : Number(userId)) || 0;
-    if (!finalUserId) return res.status(403).json({ error: "usuario_asignacion_invalida" });
-
-    const sql = readSQL("tasks.sql").split(";")[1]; // INSERT
-    const conn = await pool.getConnection();
-    const binds = {
+    const {
       titulo,
-      descripcion,
-      estado: "pendiente",
-      fecha_creacion: new Date(), // hoy
-      fecha_vencimiento: due,
-      usuario_id: finalUserId,
-      id_out: { dir: oracledb.BIND_OUT, type: oracledb.NUMBER },
-    };
-    const r = await conn.execute(sql, binds, { autoCommit: true });
-    await conn.close();
+      descripcion = "",
+      estado = "pendiente",
+      fecha_creacion,
+      fecha_vencimiento,
+      usuario_id,
+    } = req.body || {};
+
+    if (!titulo || !usuario_id || !fecha_vencimiento) {
+      return res.status(400).json({ error: "missing_fields" });
+    }
+
+    const INSERT_TASK = sqlStmt("tasks.sql", 1);
+    conn = await pool.getConnection();
+
+    const id_out = { type: oracledb.NUMBER, dir: oracledb.BIND_OUT };
+    await conn.execute(
+      INSERT_TASK,
+      {
+        titulo,
+        descripcion,
+        estado,
+        fecha_creacion: fecha_creacion ? new Date(fecha_creacion) : new Date(),
+        fecha_vencimiento: new Date(fecha_vencimiento),
+        usuario_id,
+        id_out,
+      },
+      { autoCommit: true }
+    );
 
     res.status(201).json({
-      id: r.outBinds.id_out[0],
-      titulo, descripcion, estado: "pendiente",
-      fecha_creacion: new Date().toISOString().slice(0,10),
+      id: id_out.val,
+      titulo, descripcion, estado,
+      fecha_creacion: (fecha_creacion ? new Date(fecha_creacion) : new Date()).toISOString().slice(0,10),
       fecha_vencimiento,
-      usuario_id: finalUserId
+      usuario_id,
     });
   } catch (err) {
-    console.error(err);
-    if (String(err).toUpperCase().includes("CHK_VENCIMIENTO")) {
-      return res.status(400).json({ error: "fecha_vencimiento_menor_que_creacion" });
-    }
+    console.error("POST /api/tasks error:", err);
     res.status(500).json({ error: "tasks_create_error" });
+  } finally {
+    if (conn) try { await conn.close(); } catch {}
   }
 });
 
-// PATCH /api/tasks/:id/status  { estado: 'pendiente'|'completada' }
+// ==== STATS ====
+app.post("/api/tasks", async (req, res) => {
+  let conn;
+  try {
+    const {
+      titulo,
+      descripcion = "",
+      estado = "pendiente",
+      fecha_creacion,
+      fecha_vencimiento,
+      usuario_id,
+    } = req.body || {};
+
+    console.log("Datos recibidos para crear tarea:", req.body);
+
+    if (!titulo || !usuario_id || !fecha_vencimiento) {
+      console.log("Faltan campos requeridos:", { titulo, usuario_id, fecha_vencimiento });
+      return res.status(400).json({ error: "missing_fields" });
+    }
+
+    const INSERT_TASK = sqlStmt("tasks.sql", 1);
+    conn = await pool.getConnection();
+
+    const id_out = { type: oracledb.NUMBER, dir: oracledb.BIND_OUT };
+    await conn.execute(
+      INSERT_TASK,
+      {
+        titulo,
+        descripcion,
+        estado,
+        fecha_creacion: fecha_creacion ? new Date(fecha_creacion) : new Date(),
+        fecha_vencimiento: new Date(fecha_vencimiento),
+        usuario_id,
+        id_out,
+      },
+      { autoCommit: true }
+    );
+
+    console.log("Tarea creada exitosamente, ID:", id_out.val);
+
+    res.status(201).json({
+      id: id_out.val,
+      titulo, descripcion, estado,
+      fecha_creacion: (fecha_creacion ? new Date(fecha_creacion) : new Date()).toISOString().slice(0,10),
+      fecha_vencimiento,
+      usuario_id,
+    });
+  } catch (err) {
+    console.error("POST /api/tasks error:", err);
+    res.status(500).json({ error: "tasks_create_error" });
+  } finally {
+    if (conn) try { await conn.close(); } catch {}
+  }
+});
+
+app.get("/api/stats", async (req, res) => {
+  let conn;
+  try {
+    const es_admin = (req.query.admin || "N").toUpperCase() === "Y" ? "Y" : "N";
+    const usuario_id = Number(req.query.userId || 0);
+
+    const STATS_POR_ESTADO = sqlStmt("tasks.sql", 4);
+    const STATS_VENCIDAS   = sqlStmt("tasks.sql", 5);
+
+    conn = await pool.getConnection();
+
+    const r1 = await conn.execute(STATS_POR_ESTADO, { es_admin, usuario_id });
+    const r2 = await conn.execute(STATS_VENCIDAS,   { es_admin, usuario_id });
+
+    const porEstado = cleanOracleResult(r1) || [];
+    const vencidasRow = (cleanOracleResult(r2) || [])[0] || {};
+    const vencidas = vencidasRow.CANTIDAD ?? vencidasRow.cantidad ?? 0;
+
+    res.json({ porEstado, vencidas });
+  } catch (err) {
+    console.error("GET /api/stats error:", err);
+    res.status(500).json({ error: "stats_error" });
+  } finally {
+    if (conn) try { await conn.close(); } catch {}
+  }
+});
+
+// Actualizar estado de tarea
 app.patch("/api/tasks/:id/status", async (req, res) => {
+  let conn;
+  try {
+    const taskId = Number(req.params.id);
+    const { estado } = req.body;
+
+    console.log("Actualizando estado de tarea:", { taskId, estado });
+
+    if (!estado || !['pendiente', 'completada'].includes(estado)) {
+      return res.status(400).json({ error: "estado_invalido" });
+    }
+
+    const UPDATE_STATUS = `
+      UPDATE tareas 
+      SET estado = :estado 
+      WHERE id = :id
+    `;
+
+    conn = await pool.getConnection();
+    const result = await conn.execute(
+      UPDATE_STATUS,
+      { estado, id: taskId },
+      { autoCommit: true }
+    );
+
+    console.log("Estado actualizado, filas afectadas:", result.rowsAffected);
+
+    res.json({ ok: true, id: taskId, estado });
+  } catch (err) {
+    console.error("PATCH /api/tasks/:id/status error:", err);
+    res.status(500).json({ error: "task_update_status_error" });
+  } finally {
+    if (conn) try { await conn.close(); } catch {}
+  }
+});
+
+// Actualizar tarea completa
+app.put("/api/tasks/:id", async (req, res) => {
+  let conn;
+  try {
+    const taskId = Number(req.params.id);
+    const { titulo, descripcion, estado, fecha_vencimiento } = req.body;
+
+    console.log("Actualizando tarea completa:", { taskId, ...req.body });
+
+    const UPDATE_TASK = `
+      UPDATE tareas 
+      SET titulo = :titulo,
+          descripcion = :descripcion,
+          estado = :estado,
+          fecha_vencimiento = :fecha_vencimiento
+      WHERE id = :id
+    `;
+
+    conn = await pool.getConnection();
+    const result = await conn.execute(
+      UPDATE_TASK,
+      { 
+        titulo, 
+        descripcion, 
+        estado, 
+        fecha_vencimiento: new Date(fecha_vencimiento),
+        id: taskId 
+      },
+      { autoCommit: true }
+    );
+
+    console.log("Tarea actualizada, filas afectadas:", result.rowsAffected);
+
+    res.json({ ok: true, id: taskId });
+  } catch (err) {
+    console.error("PUT /api/tasks/:id error:", err);
+    res.status(500).json({ error: "task_update_error" });
+  } finally {
+    if (conn) try { await conn.close(); } catch {}
+  }
+});
+
+// DELETE /api/tasks/:id  -> admin borra cualquiera; usuario borra solo las suyas
+app.delete("/api/tasks/:id", async (req, res) => {
+  let conn;
   try {
     const id = Number(req.params.id);
-    const { estado } = req.body || {};
-    if (!id) return res.status(400).json({ error: "id_required" });
-    if (!["pendiente", "completada"].includes(estado)) {
-      return res.status(400).json({ error: "estado_invalid" });
+    if (!id) return res.status(400).json({ error: "id_invalido" });
+
+    const es_admin = (req.query.admin || "N").toUpperCase() === "Y" ? "Y" : "N";
+    const usuario_id = Number(req.query.userId || 0);
+
+    const SQL_DELETE = sqlStmt("tasks.sql", 6); // el statement que agregaste arriba
+
+    conn = await pool.getConnection();
+    const result = await conn.execute(SQL_DELETE, { id, es_admin, usuario_id }, { autoCommit: true });
+
+    // result.rowsAffected === 0 => no existía o no tenías permiso
+    if (result.rowsAffected === 0) {
+      return res.status(404).json({ error: "no_encontrado_o_sin_permiso" });
     }
-    const sql = readSQL("tasks.sql").split(";")[2]; // UPDATE estado
-    const conn = await pool.getConnection();
-    const r = await conn.execute(sql, { id, estado }, { autoCommit: true });
-    await conn.close();
-    if (r.rowsAffected === 0) return res.status(404).json({ error: "task_not_found" });
     res.json({ ok: true });
   } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: "tasks_update_status_error" });
+    console.error("DELETE /api/tasks/:id error:", err);
+    res.status(500).json({ error: "delete_error" });
+  } finally {
+    if (conn) try { await conn.close(); } catch {}
   }
 });
 
-// GET /api/stats  (conteo por estado + vencidas)
-app.get("/api/stats", async (_req, res) => {
-  try {
-    const parts = readSQL("tasks.sql").split(";");
-    const sqlCountByStatus = parts[3];
-    const sqlOverdue = parts[4];
 
-    const conn = await pool.getConnection();
-    const [r1, r2] = await Promise.all([
-      conn.execute(sqlCountByStatus, {}, { outFormat: oracledb.OUT_FORMAT_OBJECT }),
-      conn.execute(sqlOverdue, {}, { outFormat: oracledb.OUT_FORMAT_OBJECT }),
-    ]);
-    await conn.close();
-
-    const counts = { pendiente: 0, completada: 0 };
-    r1.rows.forEach(r => counts[String(r.ESTADO).toLowerCase()] = r.CANTIDAD);
-    const vencidas = r2.rows[0]?.VENCIDAS || 0;
-
-    res.json({
-      pendientes: counts.pendiente || 0,
-      completadas: counts.completada || 0,
-      vencidas
-    });
-  } catch (err) {
-    console.error(err);
-    res.status(500).json({ error: "stats_error" });
-  }
-});
-
-// ===== exports para tests =====
+// -------- Export / bootstrap --------
 export { app, initDB, pool };
 
-// ===== arranque normal =====
 if (process.env.NODE_ENV !== "test") {
-  initDB().then(() => {
-    app.listen(PORT, () => console.log(`API on http://localhost:${PORT}`));
-  }).catch(err => {
-    console.error("DB init error", err);
-    process.exit(1);
-  });
+  initDB()
+    .then(() => app.listen(PORT, () => console.log(`API escuchando en http://localhost:${PORT}`)))
+    .catch((err) => {
+      console.error("DB init error", err);
+      process.exit(1);
+    });
 }
