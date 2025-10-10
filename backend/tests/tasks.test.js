@@ -42,7 +42,7 @@ describe("Tasks API", () => {
     const newId = create.body.id;
     expect(newId).toBeTruthy();
 
-    // patch -> completada
+    // patch a completada
     const patch = await request(app).patch(`/api/tasks/${newId}/status`)
       .send({ estado: "completada" });
     expect(patch.status).toBe(200);

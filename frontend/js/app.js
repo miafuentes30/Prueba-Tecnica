@@ -1,11 +1,28 @@
+/**
+ * Lógica de UI (frontend)
+ *
+ * Descripción: Controla el estado de la interfaz: carga inicial, filtros (usuario/estado), render de tareas, toasts de bienvenida y estadísticas.
+ *
+ * Autoría: generado con ayuda de ChatGPT (documentación)
+ * Fecha: 2025-10-10 21:22
+ * 
+ * Notas:
+ *  - Funciones clave: inicializarApp, configurarEventListeners, actualizarEstadisticas, renderizarTareas, crearElementoTarea.
+ *  - Incluye UX como mensajes de bienvenida y estados vacíos personalizados.
+ */
 // APP.JS - Lógica Principal con soporte para API
 
 let tareas = [];
 let usuarios = [];
 let filtroUsuarioActual = 'todos';
+let filtroEstadoActual = 'todos'; 
 
+// Orquesta la carga inicial de datos y UI
 async function inicializarApp() {
   try {
+    // Mostrar mensaje de bienvenida
+    mostrarMensajeBienvenida();
+    
     await cargarDatos();
     configurarEventListeners();
     await configurarFiltroUsuario();
@@ -18,6 +35,42 @@ async function inicializarApp() {
   }
 }
 
+function mostrarMensajeBienvenida() {
+  const usuario = obtenerUsuarioActual();
+  if (!usuario) return;
+  
+  const mensajes = [
+    '¡Bienvenido de vuelta! 🎉',
+    '¡Hola! Listo para ver tus tareas :3 ✨',
+    '¡Excelente día para completar tareas! ✨',
+    '¡Vamos a ser productivos hoy jajaj! 😆'
+  ];
+  
+  const mensaje = mensajes[Math.floor(Math.random() * mensajes.length)];
+  
+  // Crear toast
+  const toast = document.createElement('div');
+  toast.className = 'welcome-toast';
+  toast.innerHTML = `
+    <div class="toast-icon">👋</div>
+    <div class="toast-content">
+      <strong>${mensaje}</strong>
+      <p>${usuario.nombre_usuario}</p>
+    </div>
+  `;
+  
+  document.body.appendChild(toast);
+  
+  setTimeout(() => {
+    toast.classList.add('show');
+  }, 300);
+  
+  setTimeout(() => {
+    toast.classList.remove('show');
+    setTimeout(() => toast.remove(), 300);
+  }, 3500);
+}
+
 async function cargarDatos() {
   const usuarioActual = obtenerUsuarioActual();
   const esAdmin = esAdministrador();
@@ -28,6 +81,7 @@ async function cargarDatos() {
   ]);
 }
 
+// Registra todos los eventos de la interfaz (clicks, cambios, etc.)
 function configurarEventListeners() {
   const btnCerrarSesion = document.getElementById('btn-cerrar-sesion');
   if (btnCerrarSesion) btnCerrarSesion.addEventListener('click', cerrarSesion);
@@ -37,7 +91,30 @@ function configurarEventListeners() {
     filtroUsuario.addEventListener('change', async (e) => {
       filtroUsuarioActual = e.target.value;
       await renderizarTareas();
-      await actualizarEstadisticas(); // <-- refresca contadores cuando cambia el filtro
+      await actualizarEstadisticas();
+    });
+  }
+
+  // Event listeners para las tarjetas de estadísticas
+  const statPendientes = document.querySelector('.stat-card.pendientes');
+  const statCompletadas = document.querySelector('.stat-card.completadas');
+  const statVencidas = document.querySelector('.stat-card.vencidas');
+
+  if (statPendientes) {
+    statPendientes.addEventListener('click', () => {
+      toggleFiltroEstado('pendiente');
+    });
+  }
+
+  if (statCompletadas) {
+    statCompletadas.addEventListener('click', () => {
+      toggleFiltroEstado('completada');
+    });
+  }
+
+  if (statVencidas) {
+    statVencidas.addEventListener('click', () => {
+      toggleFiltroEstado('vencida');
     });
   }
 
@@ -61,6 +138,30 @@ function configurarEventListeners() {
       await recargarDatos();
     }
   });
+}
+
+// Función para toggle de filtro de estado
+async function toggleFiltroEstado(estado) {
+  // Quitar clase active de todas las cards
+  document.querySelectorAll('.stat-card').forEach(card => {
+    card.classList.remove('active');
+  });
+
+  // Si se clickea el mismo estado, resetear
+  if (filtroEstadoActual === estado) {
+    filtroEstadoActual = 'todos';
+  } else {
+    filtroEstadoActual = estado;
+    // Agregar clase active a la card clickeada
+    const activeCard = document.querySelector(`.stat-card.${
+      estado === 'pendiente' ? 'pendientes' : 
+      estado === 'completada' ? 'completadas' : 
+      'vencidas'
+    }`);
+    if (activeCard) activeCard.classList.add('active');
+  }
+
+  await renderizarTareas();
 }
 
 async function recargarDatos() {
@@ -118,6 +219,7 @@ async function poblarSelectAsignacion() {
   }
 }
 
+// Calcula y pinta los indicadores de estado en la cabecera
 async function actualizarEstadisticas() {
   try {
     const user = obtenerUsuarioActual();
@@ -144,12 +246,33 @@ async function actualizarEstadisticas() {
   }
 }
 
-
 function obtenerTareasFiltradas() {
   return tareas.filter(tarea => {
-    if (esAdministrador() && filtroUsuarioActual === 'todos') return true;
-    if (filtroUsuarioActual === 'todos') return tarea.usuario_id === obtenerUsuarioActual().id;
-    return tarea.usuario_id === parseInt(filtroUsuarioActual);
+    // Filtro por usuario
+    let pasaFiltroUsuario = false;
+    if (esAdministrador() && filtroUsuarioActual === 'todos') {
+      pasaFiltroUsuario = true;
+    } else if (filtroUsuarioActual === 'todos') {
+      pasaFiltroUsuario = tarea.usuario_id === obtenerUsuarioActual().id;
+    } else {
+      pasaFiltroUsuario = tarea.usuario_id === parseInt(filtroUsuarioActual);
+    }
+
+    // Filtro por estado 
+    let pasaFiltroEstado = false;
+    const estaVencida = tarea._vencida || esTareaVencida(tarea.fecha_vencimiento, tarea.estado);
+    
+    if (filtroEstadoActual === 'todos') {
+      pasaFiltroEstado = true;
+    } else if (filtroEstadoActual === 'pendiente') {
+      pasaFiltroEstado = tarea.estado === 'pendiente'; 
+    } else if (filtroEstadoActual === 'completada') {
+      pasaFiltroEstado = tarea.estado === 'completada';
+    } else if (filtroEstadoActual === 'vencida') {
+      pasaFiltroEstado = estaVencida;
+    }
+
+    return pasaFiltroUsuario && pasaFiltroEstado;
   }).sort((a, b) => {
     const fechaA = new Date(a.fecha_vencimiento);
     const fechaB = new Date(b.fecha_vencimiento);
@@ -162,7 +285,20 @@ async function renderizarTareas() {
   const tareasFiltradas = obtenerTareasFiltradas();
   
   if (tareasFiltradas.length === 0) {
-    container.innerHTML = `<div class="empty-state"><p>No hay tareas para mostrar</p></div>`;
+    let mensaje = 'No hay tareas para mostrar';
+    
+    if (filtroEstadoActual === 'pendiente') {
+      mensaje = 'No hay tareas pendientes';
+    } else if (filtroEstadoActual === 'completada') {
+      mensaje = 'No hay tareas completadas';
+    } else if (filtroEstadoActual === 'vencida') {
+      mensaje = '¡Genial! No hay tareas vencidas :D';
+    }
+    
+    container.innerHTML = `<div class="empty-state">
+      <p>${mensaje}</p>
+      ${filtroEstadoActual !== 'todos' ? '<p class="empty-hint">Haz clic en las estadísticas para ver todas las tareas</p>' : ''}
+    </div>`;
     return;
   }
   
@@ -170,11 +306,13 @@ async function renderizarTareas() {
   tareasFiltradas.forEach(t => container.appendChild(crearElementoTarea(t)));
 }
 
+// Construye el DOM de cada tarea (título, descripción, metadatos)
 function crearElementoTarea(tarea) {
   // Estado y usuario
-  const vencida = esTareaVencida(tarea.fecha_vencimiento, tarea.estado);
+  const vencida = tarea._vencida || esTareaVencida(tarea.fecha_vencimiento, tarea.estado);
   const completada = (tarea.estado === 'completada');
   const usuario = obtenerUsuarioPorId(usuarios, tarea.usuario_id);
+
 
   // Normalizar descripción
   let descripcion = tarea.descripcion ?? '';
@@ -224,7 +362,7 @@ function crearElementoTarea(tarea) {
     </div>
   `;
 
-  // ✅ Botón eliminar (solo admin o dueño)
+  // Botón eliminar (solo admin o user)
   const puedeBorrar = esAdministrador() || (obtenerUsuarioActual()?.id === tarea.usuario_id);
   if (puedeBorrar) {
     const btnDelete = document.createElement('button');
@@ -247,13 +385,30 @@ async function eliminarTareaHandler(id) {
   if (!confirm('¿Eliminar esta tarea? Esta acción no se puede deshacer.')) return;
 
   try {
+    // Encontrar el elemento DOM 
+    const tareaElements = document.querySelectorAll('.tarea-item');
+    let tareaElement = null;
+    
+    for (const el of tareaElements) {
+      const checkbox = el.querySelector('input[type="checkbox"]');
+      if (checkbox && checkbox.getAttribute('onchange').includes(`${id})`)) {
+        tareaElement = el;
+        break;
+      }
+    }
+    
+    if (tareaElement) {
+      tareaElement.style.animation = 'slideOutRight 0.3s ease forwards';
+      await new Promise(resolve => setTimeout(resolve, 300));
+    }
+
     await eliminarTareaAPI(id, {
       admin: esAdministrador(),
       userId: obtenerUsuarioActual()?.id,
     });
 
     // Recargar datos + UI
-    await recargarDatos();              // ya tienes esta función
+    await recargarDatos();
     await actualizarEstadisticas();
     await renderizarTareas();
   } catch (e) {
@@ -261,7 +416,6 @@ async function eliminarTareaHandler(id) {
     alert('No se pudo eliminar la tarea (puede que no tengas permiso).');
   }
 }
-
 
 async function toggleEstadoTareaHandler(tareaId) {
   try {
@@ -273,12 +427,36 @@ async function toggleEstadoTareaHandler(tareaId) {
     
     if (success) {
       tarea.estado = nuevoEstado;
+      
+      if (nuevoEstado === 'completada') {
+        crearEfectoCelebracion();
+      }
+      
       await actualizarEstadisticas();
       await renderizarTareas();
     }
   } catch (error) {
     console.error('Error al cambiar estado:', error);
     alert('Error al actualizar la tarea');
+  }
+}
+
+// Función para crear efecto de celebración
+function crearEfectoCelebracion() {
+  const emojis = ['🎉', '✨', '🌟', '⭐', '💫', '🎊'];
+  const container = document.getElementById('tareas-container');
+  
+  for (let i = 0; i < 15; i++) {
+    const particle = document.createElement('div');
+    particle.className = 'celebration-particle';
+    particle.textContent = emojis[Math.floor(Math.random() * emojis.length)];
+    particle.style.left = Math.random() * 100 + '%';
+    particle.style.animationDelay = Math.random() * 0.3 + 's';
+    particle.style.fontSize = (Math.random() * 1.5 + 1) + 'rem';
+    
+    container.appendChild(particle);
+    
+    setTimeout(() => particle.remove(), 2000);
   }
 }
 
@@ -317,58 +495,41 @@ async function crearNuevoUsuario() {
   }
 }
 
-// CORREGIR en app.js - función crearNuevaTarea
 async function crearNuevaTarea() {
   const titulo = document.getElementById('tarea-titulo').value.trim();
   const descripcion = document.getElementById('tarea-descripcion').value.trim();
   const fechaVenc = document.getElementById('tarea-vencimiento').value;
-  const asignadoId = parseInt(document.getElementById('tarea-usuario').value || '0', 10);
+  const rawAsignado = document.getElementById('tarea-usuario').value;
 
-  if (!titulo) {
-    alert('Ingresa un título');
-    return;
-  }
-  if (!fechaVenc) {
-    alert('Selecciona una fecha de vencimiento');
-    return;
-  }
+  const asignadoId = rawAsignado ? parseInt(rawAsignado, 10) : NaN;
+
+  if (!titulo) return alert('Ingresa un título');
+  if (!fechaVenc) return alert('Selecciona una fecha de vencimiento');
+
+  // Normaliza la fecha a YYYY-MM-DD 
+  const fechaISO = fechaVenc.includes('/')
+    ? fechaVenc.replace(/(\d{2})\/(\d{2})\/(\d{4})/, '$3-$2-$1')
+    : fechaVenc;
 
   const hoyISO = new Date().toISOString().slice(0, 10);
-  if (fechaVenc < hoyISO) {
-    alert('La fecha de vencimiento no puede ser anterior a hoy');
-    return;
-  }
+  if (fechaISO < hoyISO) return alert('La fecha de vencimiento no puede ser anterior a hoy');
 
-  let usuarioDestino = asignadoId;
-  if (!esAdministrador()) {
+  let usuarioDestino;
+  if (esAdministrador()) {
+    if (!Number.isFinite(asignadoId) || asignadoId <= 0)
+      return alert('Selecciona a quién asignar la tarea');
+    usuarioDestino = asignadoId;
+  } else {
     usuarioDestino = obtenerUsuarioActual().id;
   }
 
   try {
-    const nuevaTarea = await guardarTarea(
-      titulo,
-      descripcion,
-      fechaVenc,
-      usuarioDestino  // Solo estos 4 parámetros
-    );
-
-    // Recargar tareas desde el servidor
+    const nuevaTarea = await guardarTarea(titulo, descripcion, fechaISO, usuarioDestino);
     await cargarDatos();
-
-    // Limpiar formulario
-    document.getElementById('tarea-titulo').value = '';
-    document.getElementById('tarea-descripcion').value = '';
-    document.getElementById('tarea-vencimiento').value = '';
-    if (esAdministrador()) {
-      document.getElementById('tarea-usuario').value = usuarioDestino;
-    }
-
     await actualizarEstadisticas();
     await renderizarTareas();
-    
     alert('Tarea creada exitosamente');
   } catch (error) {
     alert(error.message);
   }
 }
-

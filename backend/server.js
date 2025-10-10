@@ -1,3 +1,16 @@
+/**
+ * Servidor Express + OracleDB
+ *
+ * Descripción: Capa backend de la app de tareas. Expone endpoints REST (/api/*) y gestiona el pool de conexiones a Oracle. Incluye utilidades para leer SQL de archivos, normalizar resultados y controlar CORS/JSON.
+ *
+ * Autoría: generado con ayuda de ChatGPT (documentación)
+ * Fecha: 2025-10-10 21:22
+ * 
+ * Notas:
+ *  - Variables de entorno usadas: PORT, ORACLE_USER, ORACLE_PASSWORD, ORACLE_CONNECT_STRING.
+ *  - Puntos clave: initDB (pool Oracle), readSQL/sqlStmt (carga y división de scripts SQL), cleanOracleResult (normalización).
+ *  - Rutas principales: /api/health, /api/users, /api/tasks, /api/stats.
+ */
 // server.js (ESM)
 import express from "express";
 import cors from "cors";
@@ -34,7 +47,7 @@ function readSQL(filename) {
   const full = path.join(__dirname, "sql", filename);
   if (!fs.existsSync(full)) throw new Error(`[SQL] No se encontró: ${full}`);
   const text = fs.readFileSync(full, "utf8");
-  return text.replace(/^\uFEFF/, ""); // <— quita BOM si viene
+  return text.replace(/^\uFEFF/, ""); 
 }
 
 function splitStatements(sqlText) {
@@ -114,14 +127,18 @@ async function initDB() {
 }
 
 // -------- Rutas --------
+// Endpoint de salud para verificar que el servicio responde
 app.get("/api/health", (_req, res) => {
   res.json({ ok: true, service: "tareas-api" });
 });
+
+// --- Módulo de usuarios: CRUD y listados ---
 
 // ==== USUARIOS ====
 // users.sql:
 // 0: SELECT lista
 // 1: INSERT usuario
+// Lista usuarios (SELECT)
 app.get("/api/users", async (_req, res) => {
   let conn;
   try {
@@ -138,6 +155,7 @@ app.get("/api/users", async (_req, res) => {
   }
 });
 
+// Crea un usuario (INSERT)
 app.post("/api/users", async (req, res) => {
   let conn;
   try {
@@ -170,6 +188,8 @@ app.post("/api/users", async (req, res) => {
   }
 });
 
+// --- Módulo de tareas: CRUD, listado y lógica de negocio ---
+
 // ==== TAREAS ====
 // tasks.sql:
 // 0: SELECT lista
@@ -178,6 +198,7 @@ app.post("/api/users", async (req, res) => {
 // 3: DELETE
 // 4: STATS por estado
 // 5: STATS vencidas
+// Lista tareas con control por rol (admin vs usuario)
 app.get("/api/tasks", async (req, res) => {
   let conn;
   try {
@@ -247,6 +268,8 @@ app.post("/api/tasks", async (req, res) => {
     if (conn) try { await conn.close(); } catch {}
   }
 });
+
+// --- Módulo de estadísticas: agregados por estado/fecha ---
 
 // ==== STATS ====
 app.post("/api/tasks", async (req, res) => {
@@ -419,7 +442,7 @@ app.delete("/api/tasks/:id", async (req, res) => {
     const es_admin = (req.query.admin || "N").toUpperCase() === "Y" ? "Y" : "N";
     const usuario_id = Number(req.query.userId || 0);
 
-    const SQL_DELETE = sqlStmt("tasks.sql", 6); // el statement que agregaste arriba
+    const SQL_DELETE = sqlStmt("tasks.sql", 6);
 
     conn = await pool.getConnection();
     const result = await conn.execute(SQL_DELETE, { id, es_admin, usuario_id }, { autoCommit: true });

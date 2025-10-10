@@ -1,3 +1,15 @@
+/**
+ * Cliente API (frontend)
+ *
+ * Descripción: Capa de comunicación del frontend con el backend. Centraliza fetch(), manejo de errores y normalización de datos provenientes de Oracle/JSON.
+ *
+ * Autoría: generado con ayuda de ChatGPT (documentación)
+ * Fecha: 2025-10-10 21:22
+ * 
+ * Notas:
+ *  - Funciones: obtenerUsuariosAPI, crearUsuarioAPI, obtenerTareasAPI, crearTareaAPI, actualizarEstadoTareaAPI, obtenerEstadisticasAPI, eliminarTareaAPI.
+ *  - Convierte formatos de fecha y maneja posibles CLOB/Buffers en descripciones.
+ */
 // API.JS - Configuración y funciones para comunicarse con el backend
 
 const API_URL = 'http://localhost:3000/api';
@@ -80,20 +92,33 @@ async function obtenerTareasAPI(esAdmin, usuarioId) {
       
       descripcion = String(descripcion || '').trim();
       
-      console.log('DEBUG - Tarea procesada:', {
+      // CALCULAR SI LA TAREA ESTÁ VENCIDA
+      const fechaVenc = t.FECHA_VENCIMIENTO ? new Date(t.FECHA_VENCIMIENTO) : null;
+      const hoy = new Date();
+      hoy.setHours(0, 0, 0, 0);
+      
+      let estado = String(t.ESTADO || '').toLowerCase();
+      const estaVencida = fechaVenc && fechaVenc < hoy && estado === 'pendiente';
+      
+      console.log('DEBUG - Estado tarea:', {
         titulo: t.TITULO,
-        descripcionFinal: descripcion
+        estadoOriginal: estado,
+        fechaVencimiento: fechaVenc,
+        hoy: hoy,
+        estaVencida: estaVencida
       });
 
       return {
         id: t.ID,
         titulo: t.TITULO,
         descripcion: descripcion,
-        estado: String(t.ESTADO || '').toLowerCase(),
+        estado: estado,
         fecha_creacion: formatearFechaISO(t.FECHA_CREACION),
         fecha_vencimiento: formatearFechaISO(t.FECHA_VENCIMIENTO),
         usuario_id: t.USUARIO_ID,
-        usuario_asignado: t.USUARIO_ASIGNADO
+        usuario_asignado: t.USUARIO_ASIGNADO,
+        // Agregar esta propiedad para uso interno del frontend
+        _vencida: estaVencida
       };
     });
   } catch (error) {
@@ -102,29 +127,30 @@ async function obtenerTareasAPI(esAdmin, usuarioId) {
   }
 }
 
-
-
 // CORREGIR en api.js - función crearTareaAPI
 async function crearTareaAPI(titulo, descripcion, fechaVencimiento, usuarioId) {
-  try {
-    const response = await fetch(`${API_URL}/tasks`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        titulo,
-        descripcion,
-        fecha_vencimiento: fechaVencimiento,
-        usuario_id: usuarioId,
-        estado: 'pendiente', // Agregar estado por defecto
-        fecha_creacion: new Date().toISOString().slice(0, 10) // Agregar fecha creación
-      })
-    });
-    return await handleResponse(response);
-  } catch (error) {
-    console.error('Error al crear tarea:', error);
-    throw error;
-  }
+  const fechaISO = fechaVencimiento.includes('/')
+    ? fechaVencimiento.replace(/(\d{2})\/(\d{2})\/(\d{4})/, '$3-$2-$1')
+    : fechaVencimiento;
+
+  const uid = Number(usuarioId);
+  if (!uid) throw new Error('usuario_id_invalido');
+
+  const response = await fetch(`${API_URL}/tasks`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({
+      titulo,
+      descripcion,
+      fecha_vencimiento: fechaISO,
+      usuario_id: uid,
+      estado: 'pendiente',
+      fecha_creacion: new Date().toISOString().slice(0, 10),
+    })
+  });
+  return await handleResponse(response);
 }
+
 
 async function actualizarEstadoTareaAPI(tareaId, nuevoEstado) {
   try {
@@ -152,6 +178,9 @@ async function obtenerEstadisticasAPI(esAdmin, usuarioId) {
     const response = await fetch(`${API_URL}/stats?${params}`);
     const data = await handleResponse(response);
     
+    // DEBUG: Ver qué devuelve el backend
+    console.log('DEBUG - Respuesta de /api/stats:', data);
+    
     // Procesar la respuesta del backend
     let pendientes = 0;
     let completadas = 0;
@@ -159,6 +188,7 @@ async function obtenerEstadisticasAPI(esAdmin, usuarioId) {
     
     if (data.porEstado && Array.isArray(data.porEstado)) {
       data.porEstado.forEach(item => {
+        console.log('DEBUG - Item porEstado:', item);
         if (item.ESTADO === 'pendiente' || item.estado === 'pendiente') {
           pendientes = item.CANTIDAD || item.cantidad || 0;
         } else if (item.ESTADO === 'completada' || item.estado === 'completada') {
@@ -166,6 +196,8 @@ async function obtenerEstadisticasAPI(esAdmin, usuarioId) {
         }
       });
     }
+    
+    console.log('DEBUG - Stats calculadas:', { pendientes, completadas, vencidas });
     
     return { pendientes, completadas, vencidas };
   } catch (error) {
@@ -190,8 +222,6 @@ async function eliminarTareaAPI(id, { admin, userId }) {
   }
   return true;
 }
-
-
 
 // ===== UTILIDADES =====
 
