@@ -1,3 +1,15 @@
+/* =============================================================
+   Estilos de interfaz (UI)
+   
+   Descripción: Hojas de estilo con tema oscuro, glassmorphism, animaciones y componentes (login, header, estadísticas, listas de tareas y formularios).
+   
+   Autoría: generado con ayuda de ChatGPT (documentación)
+   Fecha: 2025-10-10 21:22
+   
+   Notas:
+   - Tokens de color en :root, efectos visuales, y estados activos para tarjetas de estadísticas.
+   - Clases principales: .login-card, .header-card, .stat-card, .tarea-item, .badge-*.
+   ============================================================= */
 /* ===== Fuentes ===== */
 @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Sora:wght@600;700;800&display=swap');
 
@@ -1504,11 +1516,11 @@ textarea:focus{
 
 /* === Añadidos puntuales sobre TU CSS base (2025-10-10) === */
 
-/* (1) <select> – opciones del dropdown legibles (fondo oscuro, texto NEGRO) */
+/* (1) <select> – opciones del dropdown legibles (fondo oscuro, texto BLANCO) */
 .filters-content select option,
 .form-group select option{
   background: rgba(17,24,39,.98) !important; /* fondo oscuro */
-  color: #0a0a0a !important;                 /* texto negro */
+  color: #ffffff !important;                 /* texto blanco */
 }
 
 /* (2) Tarjetas de estadísticas:
@@ -1767,48 +1779,38 @@ textarea:focus{
   content: none !important;
 }
 
-/* ======================================================================
-   FIX PACK (10/10/2025): Unificar posición/tamaño del botón de eliminar
-   - Motivo: había múltiples reglas (algunas con distintos tamaños y paddings)
-             que causaban desalineación entre pendientes/vencidas/completadas.
-   - Estrategia: normalizar layout con flex + reservar espacio a la derecha
-                 y fijar un único tamaño/posición del botón.
-   ====================================================================== */
-.tarea-item{
-  position: relative;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  min-height: 92px;
+/* Selector de usuario: texto blanco en el control y en la lista */
+#filtro-usuario select {
+  color: #fff;                 /* texto del select cerrado */
+  background-color: #0b1221;   /* fondo oscuro (ajústalo a tu tema) */
 }
 
-.tarea-item .tarea-content{
-  flex: 1;
-  min-width: 0;
-  padding-right: 96px;
+/* Texto blanco dentro de las opciones del desplegable */
+#filtro-usuario select option,
+#filtro-usuario select optgroup {
+  color: #fff !important;            /* fuerza blanco en Chrome/Firefox */
+  background-color: #0b1221 !important;
 }
 
-.tarea-item .btn-icon.btn-delete{
-  position: absolute;
-  right: 20px;
-  top: 50%;
-  transform: translateY(-50%);
-  width: 48px;
-  height: 48px;
-  border-radius: 9999px;
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  z-index: 3;
+/* Estado hovered/seleccionado dentro de la lista */
+#filtro-usuario select option:hover,
+#filtro-usuario select option:checked {
+  background-color: #1e2a48 !important;
+  color: #fff !important;
 }
 
-.tarea-item .btn-icon.btn-delete .icon,
-.tarea-item .btn-icon.btn-delete svg{
-  width: 22px;
-  height: 22px;
-  color: #fff;
-  fill: #fff;
-  stroke: #fff;
-  stroke-width: 1.8;
+/* (Opcional) Evita que algunos navegadores griséen el texto al enfocar */
+#filtro-usuario select:-moz-focusring {
+  color: transparent;
+  text-shadow: 0 0 0 #fff;
 }
-/* === Fin FIX PACK === */
+
+/* === OVERRIDE FINAL (select: texto blanco en control y lista) === */
+select {
+  color: #fff !important;
+  -webkit-text-fill-color: #fff !important; /* Safari/Chrome */
+}
+select option, select optgroup {
+  color: #fff !important;
+  background-color: #0b1221 !important;
+}
