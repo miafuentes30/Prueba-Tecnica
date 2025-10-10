@@ -98,7 +98,7 @@ body::before{
 }
 
 /* =========================================================
-   LOGIN (mantenemos el diseño original)
+   LOGIN 
    ========================================================= */
 #login-panel{ 
   min-height:calc(100vh - 40px); 
@@ -259,7 +259,7 @@ body::before{
 }
 
 .header-info::after{
-  content: '🚀';
+  content: ':3';
   position: absolute;
   top: -8px;
   right: -40px;
@@ -364,7 +364,7 @@ body::before{
   flex-wrap: wrap;
 }
 
-/* ===== BOTONES MEJORADOS ===== */
+/* ===== BOTONES ===== */
 .btn-secondary,
 .btn-primary,
 .btn-success{
@@ -1436,23 +1436,14 @@ textarea:focus{
   }
 }
 
-/* =============================
-   UI TWEAKS (2025-10-10)
-   - Quitar emojis del header
-   - Badge admin sin "luz"
-   - Inputs translúcidos
-   - Botón eliminar a la derecha, centrado y con icono blanco
-   - Descripción sin fondo (plano)
-   ============================= */
-
-/* 1) Header: quitar emojis decorativos */
+/* 1) Header */
 .header-info::before,
 .header-info::after{
   display: none !important;
   content: none !important;
 }
 
-/* 2) Badge admin: sin brillo/luz/animaciones */
+/* 2) Badge admin*/
 .badge-admin-header{
   animation: none !important;
   box-shadow: none !important;
@@ -1462,7 +1453,7 @@ textarea:focus{
   content: none !important;
 }
 
-/* 3) Inputs y selects translúcidos */
+/* 3) Inputs y selects */
 .filters-content select,
 .form-group input[type="text"],
 .form-group input[type="date"],
@@ -1487,7 +1478,7 @@ textarea:focus{
   box-shadow: 0 0 0 3px rgba(167,139,250,.25);
 }
 
-/* 4) Descripción sin overlay oscuro */
+/* 4) Descripción */
 .tarea-descripcion::after{
   display: none !important;
   content: none !important;
@@ -1495,8 +1486,8 @@ textarea:focus{
   height: 0 !important;
 }
 
-/* 5) Botón de eliminar: a la derecha y centrado (llamativo, icono blanco) */
-.tarea-content{ padding-right: 56px; } /* espacio para el botón */
+/* 5) Botón de eliminar */
+.tarea-content{ padding-right: 56px; }
 .btn-icon.btn-delete{
   position: absolute !important;
   right: 16px;
@@ -1514,19 +1505,14 @@ textarea:focus{
   box-shadow: 0 6px 20px rgba(239,68,68,.45);
 }
 
-/* === Añadidos puntuales sobre TU CSS base (2025-10-10) === */
-
-/* (1) <select> – opciones del dropdown legibles (fondo oscuro, texto BLANCO) */
+/* (1) <select> – opciones del dropdown legibles  */
 .filters-content select option,
 .form-group select option{
-  background: rgba(17,24,39,.98) !important; /* fondo oscuro */
-  color: #ffffff !important;                 /* texto blanco */
+  background: rgba(17,24,39,.98) !important; 
+  color: #ffffff !important;              
 }
 
-/* (2) Tarjetas de estadísticas:
-      - quitar el emoji 👁️
-      - mantener la animación/estilo que ya tienes cuando está "activa"
-      - al activarse que se vea más clara (sin tocar tu animación) */
+/* (2) Tarjetas de estadísticas: */
 .stat-card .stat-content p::after{
   content: none !important;
 }
@@ -1537,7 +1523,7 @@ textarea:focus{
 }
 .stat-card:active{ transform: translateY(1px) scale(.99); }
 
-/* (3) Botón de eliminar – derecha y centrado; icono blanco; rojo claro; brillo al presionar */
+/* (3) Botón de eliminar */
 .tarea-item{ position: relative; }
 .tarea-content{ padding-right: 64px; }
 .btn-icon.btn-delete{
@@ -1565,26 +1551,17 @@ textarea:focus{
   transform: translateY(-50%) scale(1.00) !important;
 }
 
-
-/* =========================================================
-   OVERRIDES v2 (2025-10-10) — Ajustes extra
-   - Estadísticas activas: brillante, un poco más arriba, color más claro
-   - Botón basura: estilo glossy circular rojo, icono blanco; posición consistente
-   ========================================================= */
-
 /* --- ESTADÍSTICAS --- */
-/* estado seleccionado/activo más "brillante" y elevado */
 .stat-card.active{
   position: relative;
-  transform: translateY(-4px) scale(1.01) !important;     /* un poco más arriba */
-  filter: brightness(1.28) saturate(1.08) !important;      /* más claro/brillante */
+  transform: translateY(-4px) scale(1.01) !important;   
+  filter: brightness(1.28) saturate(1.08) !important;     
   box-shadow:
     0 14px 34px rgba(0,0,0,.35),
-    0 0 26px rgba(167,139,250,.45),                        /* glow lila */
+    0 0 26px rgba(167,139,250,.45),                      
     inset 0 0 0 1px rgba(255,255,255,.15) !important;
   border-color: rgba(167,139,250,.65) !important;
 }
-/* halo suave alrededor cuando está activo */
 .stat-card.active::after{
   content:"";
   pointer-events:none;
@@ -1594,7 +1571,6 @@ textarea:focus{
   mix-blend-mode: screen;
   opacity:.9;
 }
-/* al apacharlo que no pierda el efecto */
 .stat-card:active{
   transform: translateY(-2px) scale(1.005) !important;
   filter: brightness(1.32) !important;
@@ -1602,10 +1578,9 @@ textarea:focus{
 
 /* --- LISTA DE TAREAS / BOTÓN BASURA --- */
 .tarea-item{ position: relative; }
-/* reserva espacio constante a la derecha para que el botón no se mueva */
 .tarea-content{ padding-right: 92px !important; }
 
-/* botón circular tipo glossy */
+/* botón circular */
 .btn-icon.btn-delete{
   position: absolute !important;
   right: 20px;
@@ -1616,14 +1591,14 @@ textarea:focus{
   height: 48px !important;
   border-radius: 9999px !important;
   display: inline-flex; align-items: center; justify-content: center;
-  background: radial-gradient(circle at 30% 30%, #ff6b6b, #e11d48 70%) !important; /* rojo glossy */
-  border: 2px solid rgba(255,255,255,.65) !important;   /* aro metálico claro */
+  background: radial-gradient(circle at 30% 30%, #ff6b6b, #e11d48 70%) !important;
+  border: 2px solid rgba(255,255,255,.65) !important;  
   box-shadow:
     inset 0 6px 14px rgba(255,255,255,.35),
     inset 0 -10px 16px rgba(0,0,0,.25),
     0 10px 24px rgba(225,29,72,.45);
 }
-/* brillo superior tipo reflejo */
+/* brillo tipo reflejo */
 .btn-icon.btn-delete::before{
   content:"";
   position:absolute; inset: 4px 6px 24px 6px;
@@ -1641,7 +1616,7 @@ textarea:focus{
   stroke-width:1.5 !important;
 }
 
-/* hover/activo: aún más brillante */
+/* hover/activo */
 .btn-icon.btn-delete:hover{
   transform: translateY(-50%) scale(1.06);
   filter: brightness(1.15) saturate(1.08);
@@ -1666,15 +1641,9 @@ textarea:focus{
   right: 20px; top: 50%; transform: translateY(-50%);
 }
 
-/* si hay badges o labels flotantes, el botón siempre por encima */
 .badge, .status-chip{ position: relative; z-index: 1; }
 
 
-/* =========================================================
-   OVERRIDES v3 (2025-10-10)
-   - Fija botón de basura en la misma ubicación (todas las variantes)
-   - Evita selección de texto/overlay raro en estadísticas al apachar
-   ========================================================= */
 
 /* --- ESTADÍSTICAS --- */
 .stat-card,
@@ -1701,10 +1670,10 @@ textarea:focus{
 .tarea-item{
   position: relative;
   display: block;
-  min-height: 92px;   /* iguala vertical en todas */
+  min-height: 92px;  
 }
 .tarea-content{
-  padding-right: 104px !important;  /* espacio fijo para el botón */
+  padding-right: 104px !important;  
 }
 .btn-icon.btn-delete{
   position: absolute !important;
@@ -1716,8 +1685,8 @@ textarea:focus{
   border-radius: 9999px !important;
   display: inline-flex; align-items: center; justify-content: center;
   z-index: 3;
-  background: radial-gradient(circle at 35% 35%, #ff6b6b, #e11d48 68%) !important; /* rojo glossy */
-  border: 2px solid #d1d5db !important;  /* anillo gris claro */
+  background: radial-gradient(circle at 35% 35%, #ff6b6b, #e11d48 68%) !important; 
+  border: 2px solid #d1d5db !important; 
   box-shadow:
     0 10px 24px rgba(225,29,72,.45),
     0 0 0 4px rgba(255,255,255,.12);
@@ -1759,7 +1728,6 @@ textarea:focus{
     0 0 28px rgba(255,96,96,.65), 0 0 48px rgba(255,96,96,.45);
 }
 
-/* Reforzar MISMA posición para cualquier clase de estado */
 .tarea-item[class*="pend"] .btn-icon.btn-delete,
 .tarea-item[class*="venc"] .btn-icon.btn-delete,
 .tarea-item[class*="comp"] .btn-icon.btn-delete,
@@ -1769,26 +1737,22 @@ textarea:focus{
   right: 22px !important; top: 50% !important; transform: translateY(-50%) !important;
 }
 
-/* Chips/badges por debajo del botón */
 .status-chip, .badge, .etiqueta-estado{ position: relative; z-index: 1; }
-
-
-/* === OVERRIDE (2025-10-10): Ocultar por completo el texto flotante de stats ("Click para filtrar") === */
 .stat-card::after{
   display: none !important;
   content: none !important;
 }
 
-/* Selector de usuario: texto blanco en el control y en la lista */
+/* Selector de usuario */
 #filtro-usuario select {
-  color: #fff;                 /* texto del select cerrado */
-  background-color: #0b1221;   /* fondo oscuro (ajústalo a tu tema) */
+  color: #fff;                
+  background-color: #0b1221;  
 }
 
-/* Texto blanco dentro de las opciones del desplegable */
+/* Texto blanco dentro de las opciones */
 #filtro-usuario select option,
 #filtro-usuario select optgroup {
-  color: #fff !important;            /* fuerza blanco en Chrome/Firefox */
+  color: #fff !important;          
   background-color: #0b1221 !important;
 }
 
@@ -1799,16 +1763,15 @@ textarea:focus{
   color: #fff !important;
 }
 
-/* (Opcional) Evita que algunos navegadores griséen el texto al enfocar */
 #filtro-usuario select:-moz-focusring {
   color: transparent;
   text-shadow: 0 0 0 #fff;
 }
 
-/* === OVERRIDE FINAL (select: texto blanco en control y lista) === */
+/* === OVERRIDE FINAL  === */
 select {
   color: #fff !important;
-  -webkit-text-fill-color: #fff !important; /* Safari/Chrome */
+  -webkit-text-fill-color: #fff !important;
 }
 select option, select optgroup {
   color: #fff !important;
